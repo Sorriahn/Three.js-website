@@ -7,7 +7,8 @@
       "y": 2.5,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : "images/sardis.jpg"
     },
     {
       "id": "kaw",
@@ -16,7 +17,8 @@
       "y": 2.8,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : ""
     },
     {
       "id": "sardis",
@@ -25,7 +27,8 @@
       "y": 2.6,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : ""
     },
     {
       "id": "tarcreek",
@@ -34,7 +37,8 @@
       "y": 0.1,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : ""
     },
     {
       "id": "fountains",
@@ -43,7 +47,8 @@
       "y": -2,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : ""
     },
     {
       "id": "corps",
@@ -52,7 +57,8 @@
       "y": -0.7,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : ""
     },
     {
       "id": "dapl",
@@ -61,7 +67,8 @@
       "y": -2.4,
       "label": "",
       "text": "blah blah blah",
-      "sources": []
+      "sources": [],
+      "image" : ""
     }
   ],
   "links": [
