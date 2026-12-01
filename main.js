@@ -139,6 +139,7 @@ function buildPhotos(){
     const tex=new THREE.CanvasTexture(canvas); tex.encoding=THREE.sRGBEncoding; tex.anisotropy=8;
     const group=new THREE.Group();
     group.position.set(n.x,n.y,.06); group.rotation.z=(rand()-.5)*.16;
+    const sc=n.scale||1; group.scale.set(sc,sc,1);   // optional per-photo size from data.json (1 = normal)
     const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.9,side:THREE.DoubleSide,
       emissive:0xffcf7a,emissiveMap:tex,emissiveIntensity:0});   // emissiveMap = the photo itself, so it brightens the picture instead of washing it out
     const mesh=new THREE.Mesh(curledPhotoGeometry(),mat);

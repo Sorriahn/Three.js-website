@@ -1,74 +1,84 @@
 {
   "nodes": [
     {
+      "id": "thesis",
+      "title": "Thesis",
+      "x": 0,
+      "y": 0.1,
+      "scale": 1.35,
+      "label": "",
+      "text": "",
+      "sources": []
+    },
+    {
       "id": "treaty",
       "title": "X",
-      "x": -5.5,
-      "y": 2.5,
+      "x": -5.4,
+      "y": 2.6,
       "label": "",
       "text": "blah blah blah",
       "sources": [],
-      "image" : ""
+      "image": ""
     },
     {
       "id": "kaw",
       "title": "Kaw Lake & Washunga",
-      "x": -1.7,
-      "y": 2.8,
+      "x": -2.2,
+      "y": 3.3,
       "label": "",
       "text": "blah blah blah",
       "sources": [],
-      "image" : ""
+      "image": ""
     },
     {
       "id": "sardis",
       "title": "Sardis Lake",
-      "x": 2.6,
-      "y": 2.6,
+      "x": 2.4,
+      "y": 3.2,
       "label": "Relocation and Resettlement",
       "text": "\tSardis lake is a man-made lake that resides in Pushmataha and Latimer counties in Oklahoma. It was in 1980 made by creating a dam designed by the United States Corps of Engineers through state contract. The lake was created atop the town after which it is now named, and displaced all who were there, both dead and alive. Initially the people who lived there, mainly the Chickasaw and Choctaw nations, felt unsure and displaced by this event, but came to feel a strong connection to the waters that forced their relocation. This lake brought with it issues of debt repayment for Oklahoma, displacement for the native tribes living there, and future issues of litigation.\n\n\tIn 2011, Oklahoma City sought to claim rights to the majority of the water in Sardis lake, by way of state contract, in the hopes of relocating it. This caused the Chickasaw and Choctaw nations to file a lawsuit against the United States to prevent the waters relocation; the main issue the tribes fought on was that they had been left out of the negotiations that led to the contract’s execution. Oklahoma countersued, disputing the native nation’s water and land rights. The case was settled in 2016 with Oklahoma retaining administrative access to the lake and being allowed to remove water from the lake. However, a fund was created for the residents of Sardis lake, and water could only remove if certain conservation rules were met.",
       "sources": [],
-      "image" : "images/sardis.jpg"
+      "image": "images/sardis.jpg"
     },
     {
       "id": "tarcreek",
       "title": "Tar Creek",
-      "x": 5.7,
-      "y": 0.1,
+      "x": 5.8,
+      "y": 0.6,
       "label": "",
       "text": "blah blah blah",
       "sources": [],
-      "image" : ""
+      "image": ""
     },
     {
       "id": "fountains",
       "title": "Separate Fountains",
-      "x": -5.3,
-      "y": -2,
+      "x": -5.7,
+      "y": -1.6,
       "label": "",
       "text": "blah blah blah",
       "sources": [],
-      "image" : ""
+      "image": ""
     },
     {
       "id": "corps",
       "title": "Federal Dam Building",
-      "x": -1.1,
-      "y": -0.7,
+      "x": -2.4,
+      "y": -3.3,
       "label": "",
       "text": "blah blah blah",
       "sources": [],
-      "image" : ""
+      "image": ""
     },
     {
       "id": "dapl",
       "title": "Water Protectors",
-      "x": 2.9,
-      "y": -2.4,
+      "x": 3.0,
+      "y": -3.2,
       "label": "",
       "text": "blah blah blah",
       "sources": [],
-      "image" : ""
+      "image": ""
     }
   ],
   "links": [
@@ -123,6 +133,55 @@
     },
     {
       "from": "corps",
+      "to": "dapl",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
+      "to": "treaty",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
+      "to": "kaw",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
+      "to": "sardis",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
+      "to": "tarcreek",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
+      "to": "fountains",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
+      "to": "corps",
+      "title": "",
+      "text": "",
+      "sources": []
+    },
+    {
+      "from": "thesis",
       "to": "dapl",
       "title": "",
       "text": "",
