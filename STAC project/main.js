@@ -45,6 +45,14 @@ function photoCanvas(n){
   const grd=g.createLinearGradient(0,iy,0,iy+ih); grd.addColorStop(0,'#d2ba92'); grd.addColorStop(1,'#93734d');
   g.fillStyle=grd; g.fillRect(ix,iy,iw,ih);
   g.save(); g.beginPath(); g.rect(ix,iy,iw,ih); g.clip(); g.translate(ix,iy);
+  if(n.img){
+  // "cover" crop: scale the image to fill the square, cut off whatever sticks out
+  const s=Math.max(iw/n.img.width, ih/n.img.height);
+  const w=n.img.width*s, h=n.img.height*s;
+  g.filter='sepia(.35) contrast(1.05)';     // optional: warm it up to match the board
+  g.drawImage(n.img,(iw-w)/2,(ih-h)/2,w,h);
+  g.filter='none';
+  }
   for(let i=0;i<4000;i++){g.fillStyle=rand()<.5?'rgba(0,0,0,.07)':'rgba(255,240,210,.07)'; g.fillRect(rand()*iw,rand()*ih,1.6,1.6);}
   const v=g.createRadialGradient(iw/2,ih/2,ih*.25,iw/2,ih/2,ih*.78); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(45,22,6,.6)');
   g.fillStyle=v; g.fillRect(0,0,iw,ih); g.restore();
@@ -131,6 +139,7 @@ function buildPhotos(){
     const tex=new THREE.CanvasTexture(canvas); tex.encoding=THREE.sRGBEncoding; tex.anisotropy=8;
     const group=new THREE.Group();
     group.position.set(n.x,n.y,.06); group.rotation.z=(rand()-.5)*.16;
+    const sc=n.scale||1; group.scale.set(sc,sc,1);   // optional per-photo size from data.json (1 = normal)
     const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.9,side:THREE.DoubleSide,
       emissive:0xffcf7a,emissiveMap:tex,emissiveIntensity:0});   // emissiveMap = the photo itself, so it brightens the picture instead of washing it out
     const mesh=new THREE.Mesh(curledPhotoGeometry(),mat);
@@ -362,13 +371,24 @@ function tick(){
   renderer.render(scene,camera);
 }
  
+// Load one image file; resolves with null if it fails, so one bad path doesn't break the board
+function loadImage(src){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>{ console.warn('Could not load', src); resolve(null); };
+    img.src=src;
+  });
+}
+
 // wait briefly for the handwriting fonts so they draw onto the photos
 const fontsReady=document.fonts?Promise.all([document.fonts.load('34px "Permanent Marker"'),document.fonts.load('17px "Special Elite"')]):Promise.resolve();
 Promise.all([
-  fetch('data.json').then(r=>r.json()),
+  fetch('data.json? v=1.0.2').then(r=>r.json()),
   Promise.race([fontsReady,new Promise(r=>setTimeout(r,2000))])
-]).then(([data])=>{
+]).then(async ([data])=>{
   DATA=data;
+  await Promise.all(DATA.nodes.map(async n=>{ if (n.image) n.img=await loadImage(n.image); }));
   buildPhotos(); buildStrings(); refreshVisuals(); $('#loading').remove(); tick();
 }).catch(err=>{
   console.error(err);

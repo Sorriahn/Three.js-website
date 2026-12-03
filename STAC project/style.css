@@ -10,7 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0b09;font-family:In
 
   /* ---------- retro floating window ---------- */
   :root{--ink:#2e1f10;--amber:#e3a73c;--cream:#f2dc9f;--paper:#fbf1d3;--rust:#9a3412;--hi:#fff6d8;--lo:#b98a3e}
-  .win{position:fixed;left:0;top:0;width:min(430px,92vw);height:min(580px,78vh);min-width:280px;min-height:220px;
+  .win{position:fixed;left:0;top:0;width:min(600px,92vw);height:min(800px,78vh);min-width:280px;min-height:220px;
     display:flex;flex-direction:column;box-sizing:border-box;background:var(--cream);color:var(--ink);
     border:2px solid var(--ink);box-shadow:6px 6px 0 rgba(46,31,16,.85),0 24px 60px rgba(0,0,0,.55);
     font-family:'IBM Plex Mono',monospace;resize:both;overflow:hidden;z-index:10;
@@ -48,7 +48,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0b09;font-family:In
   .thumb img{width:100%;display:block}
   .linkpair{display:flex;align-items:center;gap:8px;margin:2px 0 16px;flex-wrap:wrap}
   .linkpair span{font:600 18px 'IBM Plex Mono',monospace;color:var(--rust)}
-  .win p{font-size:14px;line-height:1.65;margin:0 0 12px}
+  .win p{font-size:14px;line-height:1.65;margin:0 0 12px;white-space:pre-wrap;tab-size:4}
   .win h3{clear:both;font:600 13px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;margin:22px 0 10px;padding-top:12px;border-top:2px dashed #c4a466}
   .chip{display:inline-block;font:600 12.5px 'IBM Plex Mono',monospace;color:var(--ink);padding:7px 10px;margin:0 8px 8px 0;text-align:left}
   .chip small{font-weight:400;opacity:.75}
