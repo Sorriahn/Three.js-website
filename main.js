@@ -76,18 +76,38 @@ host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x1c1814);   // close to the unlit wall color, as a fallback
 const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);
-function fitDistance(){ const t=Math.tan(THREE.MathUtils.degToRad(20))*2; return Math.max(12/t,(19/camera.aspect)/t); }
-camera.position.set(0,0,fitDistance());
- 
+
+// On a phone held upright the board is turned sideways so it fills the tall screen
+// (turn the phone to landscape and it goes back to normal).
+const isTouch=matchMedia('(pointer: coarse)').matches;
+let sideways=false;
+const wantSideways=()=>isTouch&&innerHeight>innerWidth;
+// board top points to the right edge of the screen, so turning the phone counter-clockwise reads it upright
+function applyCameraUp(){ camera.up.set(sideways?-1:0,sideways?0:1,0); }
+
+// camera distance at which the whole board (plus frame) fits on screen
+function fitDistance(){
+  const t=Math.tan(THREE.MathUtils.degToRad(20))*2;
+  const across=sideways?12:19, tall=sideways?19:12;   // board extent along the screen's width / height
+  return Math.max(tall/t,(across/camera.aspect)/t);
+}
+
 // how far past "whole board fits on screen"
 const MAX_ZOOM_OUT=1.4;
 let controls=null;
-if(THREE.OrbitControls){
+// OrbitControls reads camera.up only when it is created, so it is rebuilt whenever the board turns
+function setupView(){
+  sideways=wantSideways(); applyCameraUp();
+  camera.position.set(0,0,fitDistance()); camera.lookAt(0,0,0);
+  if(!THREE.OrbitControls) return;
+  if(controls) controls.dispose();
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   Object.assign(controls,{enableDamping:true,dampingFactor:.08,enablePan:true,screenSpacePanning:true,enableZoom:false,
     minDistance:4,maxDistance:fitDistance()*MAX_ZOOM_OUT,
     minAzimuthAngle:-.5,maxAzimuthAngle:.5,minPolarAngle:Math.PI/2-.4,maxPolarAngle:Math.PI/2+.4,rotateSpeed:.5});
 }
+setupView();
+if(isTouch) $('#hint').textContent='Drag to tilt · two fingers to pan · pinch to zoom · tap a photo or a string';
  
 // ---------------- lighting: a lamp hanging above the board ----------------
 // Soft light everywhere so no part of the board goes dark...
@@ -272,7 +292,8 @@ renderer.domElement.addEventListener('pointermove',e=>{
   if(e.buttons) return;
   const h=pick(e); if(!same(h,hovered)&&(h||hovered)){hovered=h;refreshVisuals();}
 });
-renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];});
+let multiTouch=false;   // true from the moment a second finger lands until every finger lifts: a pinch is never a tap
+renderer.domElement.addEventListener('pointerdown',e=>{downAt=multiTouch?null:[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerup',e=>{
   if(!downAt||e.button!==0){downAt=null;return;}
   const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]); downAt=null;
@@ -304,18 +325,42 @@ function clampView(){
   controls.target.z=0;
   camera.position.add(controls.target.clone().sub(before));
 }
-renderer.domElement.addEventListener('wheel',e=>{
-  if(!controls) return;
-  e.preventDefault();
-  const dy=e.deltaY*(e.deltaMode===1?33:1);
-  const P=boardPointAt(e)||controls.target.clone();
+// factor > 1 moves away, < 1 moves closer; (x,y) is the screen point that stays put
+function zoomAt(x,y,factor){
+  const P=boardPointAt({clientX:x,clientY:y})||controls.target.clone();
   const dist=camera.position.distanceTo(controls.target);
-  const want=THREE.MathUtils.clamp(dist*Math.exp(dy*.0015),controls.minDistance,controls.maxDistance);
+  const want=THREE.MathUtils.clamp(dist*factor,controls.minDistance,controls.maxDistance);
   const k=want/dist;
   camera.position.sub(P).multiplyScalar(k).add(P);
   controls.target.sub(P).multiplyScalar(k).add(P);
   clampView();
+}
+renderer.domElement.addEventListener('wheel',e=>{
+  if(!controls) return;
+  e.preventDefault();
+  const dy=e.deltaY*(e.deltaMode===1?33:1);
+  zoomAt(e.clientX,e.clientY,Math.exp(dy*.0015));
 },{passive:false});
+
+// pinch to zoom toward the point between the fingers (OrbitControls still handles the two-finger pan)
+let pinchDist=0;
+const touchGap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+renderer.domElement.addEventListener('touchstart',e=>{
+  if(e.touches.length>1){ multiTouch=true; downAt=null; pinchDist=touchGap(e.touches); }
+},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{
+  if(!controls||e.touches.length!==2||!pinchDist) return;
+  e.preventDefault();
+  const d=touchGap(e.touches); if(d<1) return;
+  zoomAt((e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2,pinchDist/d);
+  pinchDist=d;
+},{passive:false});
+const touchDone=e=>{
+  if(e.touches.length<2) pinchDist=0;
+  if(e.touches.length===0) multiTouch=false;
+};
+renderer.domElement.addEventListener('touchend',touchDone);
+renderer.domElement.addEventListener('touchcancel',touchDone);
  
 // ---------------- floating window ----------------
 const win=$('#win'), wbody=$('#win-body'), wtitle=$('#win-title'), dock=$('#dock');
@@ -324,7 +369,9 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 const fileName=s=>s.toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,24)+'.TXT';
 // optional pieces: each returns '' when the field is empty
 const para=t=>t?`<p>${esc(t)}</p>`:'';
-const sourceList=a=>a&&a.length?`<h3>Sources</h3><ul class="sources">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+// web addresses become links that open in a new tab; anything else (a book, an interview) stays plain text
+const sourceItem=x=>/^https?:\/\//i.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:esc(x);
+const sourceList=a=>a&&a.length?`<h3>Sources</h3><ul class="sources">${a.map(x=>`<li>${sourceItem(x)}</li>`).join('')}</ul>`:'';
 const linkName=l=>l.title||`${nodeById(l.from).title} ⟷ ${nodeById(l.to).title}`;
 let placed=false, last=null;
  
@@ -417,7 +464,8 @@ tb.addEventListener('pointerup',endDrag); tb.addEventListener('pointercancel',en
 // ---------------- loop ----------------
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight);
-  if(controls) controls.maxDistance=fitDistance()*MAX_ZOOM_OUT;
+  if(wantSideways()!==sideways) setupView();          // phone was turned: re-orient and re-fit the board
+  else if(controls) controls.maxDistance=fitDistance()*MAX_ZOOM_OUT;
   if(placed){
     win.style.left=THREE.MathUtils.clamp(win.offsetLeft,-win.offsetWidth+80,innerWidth-80)+'px';
     win.style.top=THREE.MathUtils.clamp(win.offsetTop,0,innerHeight-40)+'px';
@@ -447,7 +495,7 @@ function loadImage(src){
 // wait briefly for the handwriting fonts so they draw onto the photos
 const fontsReady=document.fonts?Promise.all([document.fonts.load('34px "Permanent Marker"'),document.fonts.load('17px "Special Elite"')]):Promise.resolve();
 Promise.all([
-  fetch('data.json? v=1.0.3').then(r=>r.json()),
+  fetch('data.json?v=1.0.4').then(r=>r.json()),
   Promise.race([fontsReady,new Promise(r=>setTimeout(r,2000))])
 ]).then(async ([data])=>{
   DATA=data;
