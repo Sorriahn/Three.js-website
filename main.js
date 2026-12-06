@@ -74,7 +74,7 @@ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 host.appendChild(renderer.domElement);
  
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0d0b09);
+scene.background=new THREE.Color(0x1c1814);   // close to the unlit wall color, as a fallback
 const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);
 function fitDistance(){ const t=Math.tan(THREE.MathUtils.degToRad(20))*2; return Math.max(12/t,(19/camera.aspect)/t); }
 camera.position.set(0,0,fitDistance());
@@ -89,12 +89,74 @@ if(THREE.OrbitControls){
     minAzimuthAngle:-.5,maxAzimuthAngle:.5,minPolarAngle:Math.PI/2-.4,maxPolarAngle:Math.PI/2+.4,rotateSpeed:.5});
 }
  
-scene.add(new THREE.HemisphereLight(0xfff1dd,0x221408,.55));
-const spot=new THREE.SpotLight(0xffd6a0,1.5,45,.75,.65,1);
-spot.position.set(-2,7,13); spot.target.position.set(0,0,0);
-spot.castShadow=true; spot.shadow.mapSize.set(2048,2048); spot.shadow.bias=-.0004;
+// ---------------- lighting: a lamp hanging above the board ----------------
+// Soft light everywhere so no part of the board goes dark...
+scene.add(new THREE.HemisphereLight(0xfff1dd,0x221408,.5));
+const frontFill=new THREE.DirectionalLight(0xffe2b8,.3);   // gentle light from the viewer's side, no shadows
+frontFill.position.set(0,-2,10); scene.add(frontFill);
+
+// ...plus the lamp: a warm spotlight from above that makes the pool of light and the shadows
+const LAMP=new THREE.Vector3(0,11,8);        // where the light hangs: above the view and further out in front, so shadows stay short
+const LAMP_AIM=new THREE.Vector3(0,-1.0,0);    // the point on the board it points at
+const lampDir=LAMP_AIM.clone().sub(LAMP).normalize();
+const spot=new THREE.SpotLight(0xffd29a,1.25,0,.95,.8,0);  // distance 0 + decay 0 = no falloff, so the bottom isn't dim
+spot.position.copy(LAMP); spot.target.position.copy(LAMP_AIM);
+// Shadows: thin strings need a sharp shadow map. 4096 = more detail (lower to 2048 if it runs slowly),
+// focus < 1 squeezes the shadow map onto the middle of the light, where the board is.
+spot.castShadow=true; spot.shadow.mapSize.set(4096,4096); spot.shadow.focus=.9;
+spot.shadow.bias=-.0002; spot.shadow.normalBias=.01;
+spot.shadow.camera.near=5; spot.shadow.camera.far=30;
 scene.add(spot,spot.target);
-const fill=new THREE.PointLight(0x8fa6c8,.25,40); fill.position.set(9,-5,8); scene.add(fill);
+
+
+// ---------------- dust floating through the light ----------------
+// Each speck is a point. The shader makes specks bright inside the lamp's beam and nearly invisible outside it.
+const DUST=400, DX=10, DY0=-6.5, DY1=7, DZ0=.3, DZ1=7;
+const DUST_SPEED=1.4;   // 1 = original drift speed
+const dPos=new Float32Array(DUST*3), dSeed=new Float32Array(DUST);
+for(let i=0;i<DUST;i++){
+  dPos[i*3]=(Math.random()*2-1)*DX; dPos[i*3+1]=DY0+Math.random()*(DY1-DY0); dPos[i*3+2]=DZ0+Math.random()*(DZ1-DZ0);
+  dSeed[i]=Math.random();
+}
+const dustGeo=new THREE.BufferGeometry();
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3));
+dustGeo.setAttribute('aSeed',new THREE.BufferAttribute(dSeed,1));
+const dustMat=new THREE.ShaderMaterial({
+  uniforms:{uTime:{value:0},uScale:{value:renderer.getPixelRatio()},uCos:{value:Math.cos(.7)},
+    uLightPos:{value:LAMP},uLightDir:{value:lampDir},uColor:{value:new THREE.Color(0xffe2b5)}},
+  vertexShader:`
+    attribute float aSeed; uniform float uTime,uScale,uCos; uniform vec3 uLightPos,uLightDir; varying float vA;
+    void main(){
+      vec4 wp=modelMatrix*vec4(position,1.); vec4 mv=viewMatrix*wp;
+      gl_Position=projectionMatrix*mv;
+      float inBeam=smoothstep(uCos,uCos+.2,dot(normalize(wp.xyz-uLightPos),uLightDir));
+      float near=clamp(1.6-distance(wp.xyz,uLightPos)/20.,0.,1.);   // brighter closer to the light
+      float twinkle=.7+.3*sin(uTime*(.6+aSeed)+aSeed*40.);
+      vA=(.08+.92*inBeam*near)*twinkle;
+      gl_PointSize=min((2.+aSeed*3.)*uScale*(12./-mv.z),14.);
+    }`,
+  fragmentShader:`
+    uniform vec3 uColor; varying float vA;
+    void main(){ float a=smoothstep(.5,0.,length(gl_PointCoord-.5)); gl_FragColor=vec4(uColor,a*vA*1.0); }`,
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+});
+const dust=new THREE.Points(dustGeo,dustMat); dust.frustumCulled=false; scene.add(dust);
+
+function updateDust(t,dt){
+  dt*=DUST_SPEED; t*=DUST_SPEED;
+  for(let i=0;i<DUST;i++){
+    const s=dSeed[i], k=i*3;
+    dPos[k]  +=(Math.sin(t*.15+s*50)*.06+.015)*dt;   // lazy sideways sway
+    dPos[k+1]+=(Math.cos(t*.12+s*30)*.05-.025)*dt;   // slow sinking
+    dPos[k+2]+=Math.sin(t*.1+s*70)*.04*dt;
+    if(dPos[k+1]<DY0) dPos[k+1]=DY1;                 // wrap around the box
+    if(dPos[k]>DX) dPos[k]=-DX; else if(dPos[k]<-DX) dPos[k]=DX;
+    dPos[k+2]=Math.min(DZ1,Math.max(DZ0,dPos[k+2]));
+  }
+  dustGeo.attributes.position.needsUpdate=true;
+  dustMat.uniforms.uTime.value=t;
+}
+const clock=new THREE.Clock();
  
 // board + frame + wall
 const W=17,H=10.5;
@@ -105,7 +167,7 @@ const frameMat=new THREE.MeshStandardMaterial({map:woodMap,color:0x6a4426,roughn
 [[0,H/2+.25,W+1,.5],[0,-H/2-.25,W+1,.5],[W/2+.25,0,.5,H],[-W/2-.25,0,.5,H]].forEach(([x,y,w,h])=>{
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.7),frameMat); m.position.set(x,y,-.05); m.castShadow=m.receiveShadow=true; scene.add(m);
 });
-const wall=new THREE.Mesh(new THREE.PlaneGeometry(80,50),new THREE.MeshStandardMaterial({color:0x2a2420,roughness:1}));
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(600,400),new THREE.MeshStandardMaterial({color:0x2a2420,roughness:1}));
 wall.position.z=-.6; wall.receiveShadow=true; scene.add(wall);
  
 // ---------------- photos ----------------
@@ -363,6 +425,7 @@ addEventListener('resize',()=>{
 });
 function tick(){
   requestAnimationFrame(tick);
+  const dt=Math.min(clock.getDelta(),.05); updateDust(clock.elapsedTime,dt);
   Object.values(photos).forEach(p=>{
     p.glowNow+=(p.targetGlow-p.glowNow)*.18;          // fade the highlight in/out
     p.mat.emissiveIntensity=p.glowNow*.55;
@@ -384,7 +447,7 @@ function loadImage(src){
 // wait briefly for the handwriting fonts so they draw onto the photos
 const fontsReady=document.fonts?Promise.all([document.fonts.load('34px "Permanent Marker"'),document.fonts.load('17px "Special Elite"')]):Promise.resolve();
 Promise.all([
-  fetch('data.json? v=1.0.2').then(r=>r.json()),
+  fetch('data.json? v=1.0.3').then(r=>r.json()),
   Promise.race([fontsReady,new Promise(r=>setTimeout(r,2000))])
 ]).then(async ([data])=>{
   DATA=data;
