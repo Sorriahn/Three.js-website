@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0b09;font-family:In
   .win-body{flex:1;overflow:auto;margin:8px 8px 0;background:var(--paper);border:2px solid var(--ink);
     box-shadow:inset 3px 3px 0 #e2c98a;padding:16px 20px 22px;
     background-image:repeating-linear-gradient(180deg,transparent 0 27px,rgba(154,52,18,.08) 27px 28px)}
-  .win-body .inner{max-width:760px;margin:0 auto}
+  .win-body .inner{max-width:1200px;margin:0 auto}
   .statusbar{flex:none;display:flex;justify-content:space-between;gap:10px;height:24px;align-items:center;
     padding:0 12px;margin:0 8px 6px;font:500 11.5px/1 'IBM Plex Mono',monospace;letter-spacing:.04em}
   .statusbar span:last-child{opacity:.75}
