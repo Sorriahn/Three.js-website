@@ -495,7 +495,7 @@ function loadImage(src){
 // wait briefly for the handwriting fonts so they draw onto the photos
 const fontsReady=document.fonts?Promise.all([document.fonts.load('34px "Permanent Marker"'),document.fonts.load('17px "Special Elite"')]):Promise.resolve();
 Promise.all([
-  fetch('data.json?v=1.0.4').then(r=>r.json()),
+  fetch('data.json?v=1.0.5').then(r=>r.json()),
   Promise.race([fontsReady,new Promise(r=>setTimeout(r,2000))])
 ]).then(async ([data])=>{
   DATA=data;
