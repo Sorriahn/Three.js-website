@@ -38,7 +38,9 @@ function woodTexture(){
 }
  
 function fitFont(g,text,max,size,family){ do{g.font=`${size}px ${family}`;size-=1;}while(g.measureText(text).width>max&&size>10); }
+// Set "style": "modern" on a node in data.json to skip the sepia tone, film grain, and warm aging wash.
 function photoCanvas(n){
+  const modern=n.style==='modern';
   const c=document.createElement('canvas'); c.width=512; c.height=620; const g=c.getContext('2d');
   g.fillStyle='#f3eee2'; g.fillRect(0,0,512,620);
   const ix=30,iy=30,iw=452,ih=452;
@@ -49,18 +51,26 @@ function photoCanvas(n){
   // "cover" crop: scale the image to fill the square, cut off whatever sticks out
   const s=Math.max(iw/n.img.width, ih/n.img.height);
   const w=n.img.width*s, h=n.img.height*s;
-  g.filter='sepia(.35) contrast(1.05)';     // optional: warm it up to match the board
+  if(!modern) g.filter='sepia(.35) contrast(1.05)';     // optional: warm it up to match the board
   g.drawImage(n.img,(iw-w)/2,(ih-h)/2,w,h);
   g.filter='none';
   }
-  for(let i=0;i<4000;i++){g.fillStyle=rand()<.5?'rgba(0,0,0,.07)':'rgba(255,240,210,.07)'; g.fillRect(rand()*iw,rand()*ih,1.6,1.6);}
-  const v=g.createRadialGradient(iw/2,ih/2,ih*.25,iw/2,ih/2,ih*.78); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(45,22,6,.6)');
-  g.fillStyle=v; g.fillRect(0,0,iw,ih); g.restore();
+  for(let i=0;i<4000;i++){
+    const light=rand()<.5, gx=rand()*iw, gy=rand()*ih;
+    if(!modern){ g.fillStyle=light?'rgba(0,0,0,.07)':'rgba(255,240,210,.07)'; g.fillRect(gx,gy,1.6,1.6); }
+  }
+  if(!modern){
+    const v=g.createRadialGradient(iw/2,ih/2,ih*.25,iw/2,ih/2,ih*.78); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(45,22,6,.6)');
+    g.fillStyle=v; g.fillRect(0,0,iw,ih);
+  }
+  g.restore();
   g.fillStyle='#2a1d12'; g.textAlign='center';
   fitFont(g,n.title,450,34,'"Permanent Marker", cursive'); g.fillText(n.title,256,532);
   if(n.label){ g.fillStyle='#7a5c3c'; fitFont(g,n.label.toUpperCase(),440,17,'"Special Elite", monospace'); g.fillText(n.label.toUpperCase(),256,572); }
-  const age=g.createLinearGradient(0,0,512,620); age.addColorStop(0,'rgba(140,100,40,.10)'); age.addColorStop(1,'rgba(140,100,40,.0)');
-  g.fillStyle=age; g.fillRect(0,0,512,620);
+  if(!modern){
+    const age=g.createLinearGradient(0,0,512,620); age.addColorStop(0,'rgba(140,100,40,.10)'); age.addColorStop(1,'rgba(140,100,40,.0)');
+    g.fillStyle=age; g.fillRect(0,0,512,620);
+  }
   return c;
 }
  
@@ -217,13 +227,16 @@ function curledPhotoGeometry(){
  
 function buildPhotos(){
   DATA.nodes.forEach(n=>{
+    const modern=n.style==='modern';
     const canvas=photoCanvas(n); n.thumb=canvas.toDataURL('image/jpeg',.85);
     const tex=new THREE.CanvasTexture(canvas); tex.encoding=THREE.sRGBEncoding; tex.anisotropy=8;
     const group=new THREE.Group();
     group.position.set(n.x,n.y,.06); group.rotation.z=(rand()-.5)*.16;
     const sc=n.scale||1; group.scale.set(sc,sc,1);   // optional per-photo size from data.json (1 = normal)
+    // Modern photos counter-balance the warm amber lamp so their colors match the floating window
     const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.9,side:THREE.DoubleSide,
-      emissive:0xffcf7a,emissiveMap:tex,emissiveIntensity:0});   // emissiveMap = the photo itself, so it brightens the picture instead of washing it out
+      color:modern?new THREE.Color().setRGB(.82,.96,1.22):0xffffff,
+      emissive:modern?0xffffff:0xffcf7a,emissiveMap:tex,emissiveIntensity:0});   // emissiveMap = the photo itself, so it brightens the picture instead of washing it out
     const mesh=new THREE.Mesh(curledPhotoGeometry(),mat);
     mesh.castShadow=true; mesh.userData={kind:'node',id:n.id}; group.add(mesh);
     const head=new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),pinMat); head.position.set(0,PH/2-.18,.2); head.castShadow=true;
@@ -235,6 +248,79 @@ function buildPhotos(){
   });
 }
  
+// ---------------- maps shown in the floating window ----------------
+// A node can list maps in data.json:
+//   "maps":[{"image":"maps/x.jpg","caption":"...","credit":"...","source":"https://...","style":"modern"}]
+// By default each map is redrawn on an aged paper sheet; set "style":"modern" (e.g. for
+// satellite/aerial imagery) to skip sepia and torn edges so colors stay crisp.
+const mapRand=mulberry32(4242);   // separate seed so adding maps never changes the board layout
+
+function mapCanvas(img,caption,style){
+  const modern=style==='modern';
+  const aspect=img.width/img.height;
+  const pad=30, capH=caption?70:pad;
+  let iw,ih;
+  if(aspect>=.85){ iw=960; ih=Math.round(iw/aspect); } else { ih=1000; iw=Math.round(ih*aspect); }
+  const cw=iw+pad*2, ch=ih+pad+capH;
+  const c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d');
+
+  if(modern){
+    // clean archival print sheet: crisp edges, true colors, no sepia or fold creases
+    g.fillStyle='#f3eee2'; g.fillRect(0,0,cw,ch);
+    g.strokeStyle='rgba(46,31,16,.75)'; g.lineWidth=4; g.strokeRect(2,2,cw-4,ch-4);
+    g.drawImage(img,pad,pad,iw,ih);
+    g.strokeStyle='rgba(46,31,16,.45)'; g.lineWidth=2; g.strokeRect(pad,pad,iw,ih);
+    if(caption){
+      g.fillStyle='#2a1d12'; g.textAlign='center'; g.textBaseline='middle';
+      fitFont(g,caption,cw-pad*3,30,'"Special Elite", monospace'); g.fillText(caption,cw/2,ih+pad+capH/2);
+    }
+    return c;
+  }
+
+  // ragged paper edge
+  const pts=[], step=14, j=()=>mapRand()*7;
+  for(let x=0;x<=cw;x+=step) pts.push([x,j()]);
+  for(let y=0;y<=ch;y+=step) pts.push([cw-j(),y]);
+  for(let x=cw;x>=0;x-=step) pts.push([x,ch-j()]);
+  for(let y=ch;y>=0;y-=step) pts.push([j(),y]);
+  g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.closePath();
+  g.fillStyle='#ecdfbd'; g.fill(); g.save(); g.clip();
+
+  // the map itself, warmed up to look printed on old paper
+  g.filter='sepia(.3) saturate(.9) contrast(1.08)';
+  g.drawImage(img,pad,pad,iw,ih); g.filter='none';
+  g.globalCompositeOperation='multiply';
+  g.fillStyle='rgba(236,214,170,.3)'; g.fillRect(0,0,cw,ch);
+  g.globalCompositeOperation='source-over';
+  g.strokeStyle='rgba(60,40,20,.55)'; g.lineWidth=2; g.strokeRect(pad,pad,iw,ih);
+  const v=g.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);
+  v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(70,40,10,.35)'); g.fillStyle=v; g.fillRect(0,0,cw,ch);
+
+  if(caption){
+    g.fillStyle='#3a2915'; g.textAlign='center'; g.textBaseline='middle';
+    fitFont(g,caption,cw-pad*3,30,'"Special Elite", monospace'); g.fillText(caption,cw/2,ih+pad+capH/2);
+  }
+  g.restore();
+  return c;
+}
+
+// Lazily draw a node's maps the first time that node is opened (cached on m.paper).
+// PNG keeps the ragged edges see-through; while drawing, the plain image shows and swaps in place.
+function loadNodeMaps(n){
+  (n.maps||[]).forEach(async (m,k)=>{
+    if(!m.image||m.paper||m._loading) return;
+    m._loading=true;
+    const img=await loadImage(m.image);
+    if(!img){ m._loading=false; return; }
+    mapCanvas(img,m.caption,m.style).toBlob(b=>{
+      m._loading=false;
+      if(!b) return;
+      m.paper=URL.createObjectURL(b);
+      wbody.querySelectorAll(`img[data-map="${n.id}:${k}"]`).forEach(el=>{ el.src=m.paper; el.classList.add('paper'); });
+    },'image/png');
+  });
+}
+
 const STRING_RED=new THREE.Color(0xa8141a), STRING_HOT=new THREE.Color(0xff3434), STRING_DIM=new THREE.Color(0x4a1416);
 function buildStrings(){
   DATA.links.forEach((l,i)=>{
@@ -372,6 +458,17 @@ const para=t=>t?`<p>${esc(t)}</p>`:'';
 // web addresses become links that open in a new tab; anything else (a book, an interview) stays plain text
 const sourceItem=x=>/^https?:\/\//i.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:esc(x);
 const sourceList=a=>a&&a.length?`<h3>Sources</h3><ul class="sources">${a.map(x=>`<li>${sourceItem(x)}</li>`).join('')}</ul>`:'';
+// maps on paper sheets; clicking one opens the full-size map in a new tab.
+// The credit line stays with each map (some are CC BY-SA, which requires attribution).
+// Until the paper version is drawn, the plain image shows; loadNodeMaps() swaps it in.
+const mapCaption=m=>[m.credit?esc(m.credit):'',m.source?sourceItem(m.source):''].filter(Boolean).join('<br>');
+const mapSection=n=>n.maps&&n.maps.length?`<h3>Maps</h3><div class="maps">${n.maps.map((m,k)=>`
+  <figure class="map">
+    <a href="${esc(m.image)}" target="_blank" rel="noopener" title="Open full-size map">
+      <img data-map="${n.id}:${k}" class="${m.paper?'paper':''}" alt="${esc(m.caption||'Map')}" src="${esc(m.paper||m.image)}">
+    </a>
+    ${mapCaption(m)?`<figcaption>${mapCaption(m)}</figcaption>`:''}
+  </figure>`).join('')}</div>`:'';
 const linkName=l=>l.title||`${nodeById(l.from).title} ⟷ ${nodeById(l.to).title}`;
 let placed=false, last=null;
  
@@ -383,10 +480,12 @@ function openNode(id,origin){
     <h2>${esc(n.title)}</h2>
     <div class="thumb"><img alt="" src="${n.thumb}"></div>
     ${para(n.text)}
+    ${mapSection(n)}
     <h3>Connected to</h3>
     ${links.map(l=>{const o=nodeById(l.from===id?l.to:l.from);return `<button class="chip bevel" data-link="${l.id}">⟶ ${esc(o.title)}${l.title?`<br><small>${esc(l.title)}</small>`:''}</button>`}).join('')}
     ${sourceList(n.sources)}`,
     `EVIDENCE ${i+1} OF ${DATA.nodes.length}`,`${links.length} CONNECTIONS`,origin);
+  loadNodeMaps(n);
 }
 function openLink(id,origin){
   const l=linkById(id), a=nodeById(l.from), b=nodeById(l.to), i=DATA.links.indexOf(l); selected={kind:'link',id}; last=selected;
@@ -495,7 +594,7 @@ function loadImage(src){
 // wait briefly for the handwriting fonts so they draw onto the photos
 const fontsReady=document.fonts?Promise.all([document.fonts.load('34px "Permanent Marker"'),document.fonts.load('17px "Special Elite"')]):Promise.resolve();
 Promise.all([
-  fetch('data.json?v=1.0.5').then(r=>r.json()),
+  fetch('data.json?v=1.0.7').then(r=>r.json()),
   Promise.race([fontsReady,new Promise(r=>setTimeout(r,2000))])
 ]).then(async ([data])=>{
   DATA=data;

@@ -60,3 +60,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0b09;font-family:In
   .dock{position:fixed;left:20px;bottom:20px;z-index:9;font:600 13px/1 'IBM Plex Mono',monospace;letter-spacing:.04em;color:var(--ink);
     padding:9px 12px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset -2px -2px 0 var(--lo),inset 2px 2px 0 var(--hi),4px 4px 0 rgba(0,0,0,.5)}
   .dock[hidden]{display:none}
+
+  /* ---------- maps in the window: old paper sheets, slightly askew ---------- */
+  .maps{clear:both;display:grid;gap:22px;margin:6px 0 4px}
+  .win.max .maps{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+  .map{margin:0}
+  .map > a{display:block}
+  .map img{width:100%;display:block}
+  .map img:not(.paper){border:2px solid var(--ink);box-sizing:border-box}   /* plain image while the paper version is drawn */
+  .map img.paper{filter:drop-shadow(3px 4px 0 rgba(46,31,16,.45))}
+  .map figcaption{font-size:11.5px;line-height:1.5;margin-top:8px;opacity:.85}
+  .map figcaption a{color:var(--rust);overflow-wrap:anywhere}
+  .map figcaption a:hover{background:rgba(227,167,60,.3)}
