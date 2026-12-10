@@ -333,7 +333,8 @@ function buildStrings(){
     const mat=new THREE.MeshStandardMaterial({color:STRING_RED.clone(),roughness:.6,emissive:0x000000});
     const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.028,6),mat); tube.castShadow=true; scene.add(tube);
     const hit=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.2,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-    hit.userData={kind:'link',id:l.id}; scene.add(hit); pickables.push(hit);
+    hit.userData={kind:'link',id:l.id}; scene.add(hit);
+    // pickables.push(hit);   // strings are display-only: uncomment to make them clickable again
     strings.push({l,tube,mat});
   });
 }
@@ -482,7 +483,7 @@ function openNode(id,origin){
     ${para(n.text)}
     ${mapSection(n)}
     <h3>Connected to</h3>
-    ${links.map(l=>{const o=nodeById(l.from===id?l.to:l.from);return `<button class="chip bevel" data-link="${l.id}">⟶ ${esc(o.title)}${l.title?`<br><small>${esc(l.title)}</small>`:''}</button>`}).join('')}
+    ${links.map(l=>{const o=nodeById(l.from===id?l.to:l.from);return `<button class="chip bevel" data-node="${o.id}">⟶ ${esc(o.title)}${l.title?`<br><small>${esc(l.title)}</small>`:''}</button>`}).join('')}
     ${sourceList(n.sources)}`,
     `EVIDENCE ${i+1} OF ${DATA.nodes.length}`,`${links.length} CONNECTIONS`,origin);
   loadNodeMaps(n);
